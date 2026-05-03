@@ -1,0 +1,142 @@
+{
+  "tool": "pmu_probe",
+  "purpose": "PMU visibility characterization for seL4 VM investigation",
+  "system": {
+    "cpu_model": "AMD Ryzen 5 5600H with Radeon Graphics",
+    "architecture": "x86_64",
+    "kernel": "6.8.0-110-generic",
+    "execution_environment": "bare_linux"
+  },
+  "pmu_accessibility": {
+    "total_probed": 10,
+    "accessible": 8,
+    "blocked": 2,
+    "note": "Under seL4 VM without passthrough, accessible is expected to be 0",
+    "counters": [
+      {
+        "name": "cpu_cycles",
+        "m2_simulation_parameter": "cpu_scale_factor / thermal_drift_pct",
+        "accessible": true,
+        "cold_cache_value": 173661817,
+        "warm_cache_value": 168265177,
+        "cold_warm_ratio": 1.0321,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "instructions",
+        "m2_simulation_parameter": "cpu_scale_factor (IPC component)",
+        "accessible": true,
+        "cold_cache_value": 1081091286,
+        "warm_cache_value": 1077680206,
+        "cold_warm_ratio": 1.0032,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "cache_references",
+        "m2_simulation_parameter": "mem_contention_prob (denominator)",
+        "accessible": true,
+        "cold_cache_value": 17255608,
+        "warm_cache_value": 17241887,
+        "cold_warm_ratio": 1.0008,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "cache_misses",
+        "m2_simulation_parameter": "cache_warmup_penalty_pct / mem_contention_prob",
+        "accessible": true,
+        "cold_cache_value": 224682,
+        "warm_cache_value": 215500,
+        "cold_warm_ratio": 1.0426,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "branch_misses",
+        "m2_simulation_parameter": "jitter_cv (branch misprediction component)",
+        "accessible": true,
+        "cold_cache_value": 263763,
+        "warm_cache_value": 262782,
+        "cold_warm_ratio": 1.0037,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "bus_cycles",
+        "m2_simulation_parameter": "mem_contention_factor",
+        "accessible": false,
+        "block_reason": "No such file or directory",
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "stalled_cycles_frontend",
+        "m2_simulation_parameter": "cold_cache_penalty (instruction fetch stalls)",
+        "accessible": true,
+        "cold_cache_value": 1813336,
+        "warm_cache_value": 1638385,
+        "cold_warm_ratio": 1.1068,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "stalled_cycles_backend",
+        "m2_simulation_parameter": "mem_contention_factor (data stalls)",
+        "accessible": false,
+        "block_reason": "No such file or directory",
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "sw_page_faults",
+        "m2_simulation_parameter": "OS scheduling jitter",
+        "accessible": true,
+        "cold_cache_value": 773,
+        "warm_cache_value": 0,
+        "sel4_vm_expected": "blocked"
+      },
+      {
+        "name": "sw_context_switches",
+        "m2_simulation_parameter": "jitter_cv (OS preemption component)",
+        "accessible": true,
+        "cold_cache_value": 0,
+        "warm_cache_value": 0,
+        "sel4_vm_expected": "blocked"
+      }
+    ]
+  },
+  "methodology2_calibration": {
+    "note": "Measured values vs Methodology 2 estimates",
+    "cache_warmup_penalty": {
+      "parameter": "cache_warmup_penalty_pct",
+      "m2_estimate_pct": 15.0,
+      "measured_ratio": 1.0321,
+      "measured_pct": 3.21,
+      "error_pct": 11.79
+    },
+    "cache_miss_rate": {
+      "parameter": "mem_contention_prob",
+      "m2_estimate_pct": 4.0,
+      "cold_miss_rate_pct": 1.30,
+      "warm_miss_rate_pct": 1.25,
+      "note": "High cold miss rate = cache_warmup_penalty is dominant"
+    },
+    "ipc_analysis": {
+      "parameter": "cpu_scale_factor",
+      "m2_range": "3.4 - 4.5",
+      "measured_x86_ipc": 6.225,
+      "arm_a53_ipc_estimate": 1.2,
+      "ipc_component_of_scale": 5.19,
+      "note": "Full scale also includes SIMD width difference: x86 AVX2 256bit vs ARM NEON 128bit = 2x"
+    },
+    "thermal_drift": {
+      "parameter": "thermal_drift_pct",
+      "m2_estimate_pct": "2.0 - 3.0",
+      "samples": [166997298, 167844902, 165906276, 166561560, 166592877, 166727466, 166581038, 167971478],
+      "first_to_last_drift_pct": 0.58,
+      "note": "Stable - no significant thermal effect at this scale"
+    }
+  },
+  "sel4_impact_prediction": {
+    "counters_that_will_be_blocked": 10,
+    "visibility_after_passthrough_patch": "all 10",
+    "inference_benchmarking_impact": {
+      "without_passthrough": "latency measured by wall clock only, no hardware event attribution possible",
+      "with_passthrough": "full hardware event attribution, cache miss rates, IPC, thermal drift all measurable"
+    }
+  }
+}
